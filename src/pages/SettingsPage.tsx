@@ -1,6 +1,8 @@
 import { AlertCircle, Loader2, LogOut, Mail, SlidersHorizontal } from 'lucide-react';
+import { WeeklyScheduleSection } from '../components/WeeklyScheduleSection';
 
 interface SettingsPageProps {
+  userId: string;
   userEmail: string | undefined;
   onSignOut: () => Promise<void>;
   signingOut: boolean;
@@ -8,6 +10,7 @@ interface SettingsPageProps {
 }
 
 export function SettingsPage({
+  userId,
   userEmail,
   onSignOut,
   signingOut,
@@ -56,6 +59,8 @@ export function SettingsPage({
           <span>{signingOut ? 'Signing out...' : 'Sign Out'}</span>
         </button>
       </div>
+
+      <WeeklyScheduleSection userId={userId} />
 
       <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
         <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-700">

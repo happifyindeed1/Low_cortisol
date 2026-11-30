@@ -70,10 +70,16 @@ export function AppShell({ user, onSignOut }: AppShellProps) {
 
       <main className="flex-1 px-4 pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
         {activeTab === 'triage' && <TriagePage />}
-        {activeTab === 'calendar' && <CalendarPage />}
-        {activeTab === 'deadlines' && <DeadlinesPage />}
+        {activeTab === 'calendar' && (
+          <CalendarPage
+            userId={user.id}
+            onOpenSettings={() => setActiveTab('settings')}
+          />
+        )}
+        {activeTab === 'deadlines' && <DeadlinesPage userId={user.id} />}
         {activeTab === 'settings' && (
           <SettingsPage
+            userId={user.id}
             userEmail={user.email}
             onSignOut={handleSignOut}
             signingOut={signingOut}
