@@ -1,4 +1,5 @@
-import { AlertCircle, Loader2, LogOut, Mail, SlidersHorizontal } from 'lucide-react';
+import { AlertCircle, Loader2, LogOut, Mail } from 'lucide-react';
+import { TriagePreferencesSection } from '../components/TriagePreferencesSection';
 import { WeeklyScheduleSection } from '../components/WeeklyScheduleSection';
 
 interface SettingsPageProps {
@@ -60,20 +61,9 @@ export function SettingsPage({
         </button>
       </div>
 
-      <WeeklyScheduleSection userId={userId} />
+      <TriagePreferencesSection userId={userId} />
 
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-        <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
-          <SlidersHorizontal className="h-5 w-5" />
-        </div>
-        <h2 className="text-base font-semibold text-slate-900">
-          App Preferences
-        </h2>
-        <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-          Notification quiet hours, digest timing, and source preferences will
-          appear here in upcoming steps.
-        </p>
-      </div>
+      <WeeklyScheduleSection userId={userId} />
     </section>
   );
 }
