@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
   CheckCircle2,
   Clock,
   Plus,
+  X,
 } from 'lucide-react';
 import { CompletedDeadlinesSection } from '../components/CompletedDeadlinesSection';
 import { DeadlineCard } from '../components/DeadlineCard';
@@ -24,6 +26,11 @@ interface DeadlinesPageProps {
   userId: string;
 }
 
+interface ToastState {
+  kind: 'success' | 'warning';
+  message: string;
+}
+
 export function DeadlinesPage({ userId }: DeadlinesPageProps) {
   const [deadlines, setDeadlines] = useState<DeadlineItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,6 +38,7 @@ export function DeadlinesPage({ userId }: DeadlinesPageProps) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [toast, setToast] = useState<ToastState | null>(null);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<DeadlineItem | null>(null);
@@ -57,6 +65,14 @@ export function DeadlinesPage({ userId }: DeadlinesPageProps) {
     }, 60_000);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => {
+      setToast(null);
+    }, 4500);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   const { needsInfoItems, rankedItems, completedItems } = useMemo(() => {
     const needsInfo: DeadlineItem[] = [];
@@ -97,7 +113,11 @@ export function DeadlinesPage({ userId }: DeadlinesPageProps) {
 
   const activeCount = needsInfoItems.length + rankedItems.length;
 
-  const handleSavedItem = (saved: DeadlineItem, isNew: boolean) => {
+  const handleSavedItem = (
+    saved: DeadlineItem,
+    isNew: boolean,
+    calendarSynced?: boolean
+  ) => {
     setDeadlines((prev) => {
       if (isNew) {
         return [...prev, saved];
@@ -108,6 +128,20 @@ export function DeadlinesPage({ userId }: DeadlinesPageProps) {
     setDrawerOpen(false);
     setEditingItem(null);
     setActionError(null);
+
+    if (isNew) {
+      if (calendarSynced) {
+        setToast({
+          kind: 'success',
+          message: 'Deadline saved & added to Google Calendar',
+        });
+      } else {
+        setToast({
+          kind: 'warning',
+          message: 'Saved to Deadlines (Calendar sync failed)',
+        });
+      }
+    }
   };
 
   const handleNeedsInfoSaved = (updated: DeadlineItem) => {
@@ -323,6 +357,38 @@ export function DeadlinesPage({ userId }: DeadlinesPageProps) {
           }}
           onSaved={handleSavedItem}
         />
+      )}
+
+      {toast && (
+        <div
+          role="status"
+          className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md px-4"
+        >
+          <div
+            className={`flex items-center justify-between gap-2.5 rounded-2xl border px-4 py-3 text-xs font-medium shadow-md ${
+              toast.kind === 'success'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
+                : 'border-amber-200 bg-amber-50 text-amber-950'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {toast.kind === 'success' ? (
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+              ) : (
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+              )}
+              <span>{toast.message}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              aria-label="Dismiss notification"
+              className="rounded-lg p-1 text-slate-500 hover:bg-black/5"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
       )}
     </section>
   );

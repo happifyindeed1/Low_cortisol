@@ -1,3 +1,4 @@
+import { formatHoursChip } from './dateUtils';
 import { supabase } from './supabase';
 import type {
   CreateDeadlinePayload,
@@ -240,4 +241,80 @@ export async function deleteDeadline(
     .eq('user_id', userId);
 
   return { error: error ? formatDeadlineError(error) : null };
+}
+
+const IMPORTANCE_SUMMARY_LABELS: Record<ImportanceLevel, string> = {
+  1: 'Low priority',
+  2: 'Medium priority',
+  3: 'High priority',
+};
+
+export function buildManualDeadlineSummary(
+  hoursNeeded: number | null,
+  importance: ImportanceLevel | null
+): string {
+  const hasHours = hoursNeeded != null && hoursNeeded > 0;
+  const hasImportance = importance != null;
+
+  if (!hasHours && !hasImportance) {
+    return 'Added manually in Low Cortisol';
+  }
+
+  const parts = ['Manual deadline'];
+  if (hasHours) {
+    parts.push(`${formatHoursChip(hoursNeeded)} needed`);
+  }
+  if (hasImportance) {
+    parts.push(IMPORTANCE_SUMMARY_LABELS[importance]);
+  }
+  return parts.join(' • ');
+}
+
+export async function syncDeadlineToCalendar(params: {
+  title: string;
+  summary: string;
+  event_date: string;
+}): Promise<{ ok: boolean; error: string | null }> {
+  try {
+    const response = await fetch('/api/approve', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        title: params.title,
+        summary: params.summary,
+        event_date: params.event_date,
+        source_url: '',
+      }),
+    });
+
+    const rawText = await response.text();
+    let parsed: { ok?: boolean; error?: string } | null = null;
+    try {
+      parsed = JSON.parse(rawText) as { ok?: boolean; error?: string };
+    } catch {
+      return {
+        ok: false,
+        error: `Calendar bridge returned HTTP ${response.status}.`,
+      };
+    }
+
+    if (!response.ok || !parsed || parsed.ok !== true) {
+      return {
+        ok: false,
+        error:
+          (parsed && typeof parsed.error === 'string' && parsed.error) ||
+          `Calendar sync failed (HTTP ${response.status}).`,
+      };
+    }
+
+    return { ok: true, error: null };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error ? err.message : 'Could not reach /api/approve.',
+    };
+  }
 }

@@ -9,14 +9,23 @@ import {
   getDefaultDeadlineLocalValue,
   isoToDateTimeLocalValue,
 } from '../lib/dateUtils';
-import { createDeadline, updateDeadline } from '../lib/deadlines';
+import {
+  buildManualDeadlineSummary,
+  createDeadline,
+  syncDeadlineToCalendar,
+  updateDeadline,
+} from '../lib/deadlines';
 import type { DeadlineItem, ImportanceLevel } from '../types/deadlines';
 
 interface DeadlineFormDrawerProps {
   userId: string;
   initialItem: DeadlineItem | null;
   onClose: () => void;
-  onSaved: (item: DeadlineItem, isNew: boolean) => void;
+  onSaved: (
+    item: DeadlineItem,
+    isNew: boolean,
+    calendarSynced?: boolean
+  ) => void;
 }
 
 const IMPORTANCE_OPTIONS: Array<{ value: ImportanceLevel; label: string }> = [
@@ -48,18 +57,21 @@ export function DeadlineFormDrawer({
   const [importance, setImportance] = useState<ImportanceLevel | null>(
     initialItem?.importance ?? null
   );
-  const [saving, setSaving] = useState(false);
+  const [savingPhase, setSavingPhase] = useState<'idle' | 'saving' | 'syncing'>(
+    'idle'
+  );
+  const saving = savingPhase !== 'idle';
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !saving) {
         onClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  }, [onClose, saving]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -92,7 +104,7 @@ export function DeadlineFormDrawer({
       parsedHours = n;
     }
 
-    setSaving(true);
+    setSavingPhase('saving');
     setError(null);
 
     if (isEditing && initialItem) {
@@ -110,35 +122,42 @@ export function DeadlineFormDrawer({
 
       if (updateErr) {
         setError(updateErr);
-        setSaving(false);
+        setSavingPhase('idle');
         return;
       }
 
       if (data) {
         onSaved(data, false);
       }
-      setSaving(false);
+      setSavingPhase('idle');
       return;
     }
+
+    const dueAtIso = parsedDate.toISOString();
 
     const { data, error: createErr } = await createDeadline(userId, {
       title: trimmedTitle,
       source: source.trim() || null,
-      due_at: parsedDate.toISOString(),
+      due_at: dueAtIso,
       hours_needed: parsedHours,
       importance,
     });
 
-    if (createErr) {
-      setError(createErr);
-      setSaving(false);
+    if (createErr || !data) {
+      setError(createErr ?? 'Could not save deadline.');
+      setSavingPhase('idle');
       return;
     }
 
-    if (data) {
-      onSaved(data, true);
-    }
-    setSaving(false);
+    setSavingPhase('syncing');
+    const syncResult = await syncDeadlineToCalendar({
+      title: data.title,
+      summary: buildManualDeadlineSummary(parsedHours, importance),
+      event_date: dueAtIso,
+    });
+
+    onSaved(data, true, syncResult.ok);
+    setSavingPhase('idle');
   };
 
   return (
@@ -147,7 +166,9 @@ export function DeadlineFormDrawer({
       role="dialog"
       aria-modal="true"
       aria-labelledby="deadline-drawer-title"
-      onClick={onClose}
+      onClick={() => {
+        if (!saving) onClose();
+      }}
     >
       <div
         className="w-full max-w-md rounded-t-3xl bg-white shadow-xl"
@@ -172,9 +193,10 @@ export function DeadlineFormDrawer({
 
           <button
             type="button"
+            disabled={saving}
             onClick={onClose}
             aria-label="Close deadline form"
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
           >
             <X className="h-5 w-5" />
           </button>
@@ -331,11 +353,13 @@ export function DeadlineFormDrawer({
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>
-                {saving
-                  ? 'Saving...'
-                  : isEditing
-                    ? 'Save Changes'
-                    : 'Add Deadline'}
+                {savingPhase === 'syncing'
+                  ? 'Syncing...'
+                  : savingPhase === 'saving'
+                    ? 'Saving...'
+                    : isEditing
+                      ? 'Save Changes'
+                      : 'Add Deadline'}
               </span>
             </button>
           </div>
