@@ -140,3 +140,21 @@ export function formatHoursChip(hours: number): string {
   const rounded = Math.round(hours * 100) / 100;
   return `${rounded}h`;
 }
+
+export function formatLogDate(dateStr: string): string {
+  const parts = dateStr.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
+    return dateStr;
+  }
+  const [year, month, day] = parts;
+  const localDate = new Date(year, month - 1, day);
+  if (Number.isNaN(localDate.getTime())) {
+    return dateStr;
+  }
+  return localDate.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}

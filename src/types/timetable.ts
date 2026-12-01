@@ -30,6 +30,14 @@ export interface ClassLogItem {
   created_at?: string;
 }
 
+export interface UpsertClassLogInput {
+  class_id: string;
+  log_date: string;
+  topic: string;
+  notes: string | null;
+  existingLogId?: string;
+}
+
 export interface NewClassInput {
   name: string;
   day_of_week: DayOfWeek;

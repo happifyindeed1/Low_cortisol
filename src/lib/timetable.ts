@@ -6,6 +6,7 @@ import type {
   DayOfWeek,
   NewClassInput,
   NewDeadlineInput,
+  UpsertClassLogInput,
 } from '../types/timetable';
 
 function isMissingRoomColumnError(error: {
@@ -263,6 +264,131 @@ export async function saveClassLog(
   }
 
   return { data: data as ClassLogItem, error: null };
+}
+
+export async function fetchAllClassLogs(
+  userId: string
+): Promise<{ data: ClassLogItem[]; error: string | null }> {
+  if (!supabase) {
+    return { data: [], error: 'Supabase is not configured.' };
+  }
+
+  const { data, error } = await supabase
+    .from('class_logs')
+    .select('id, user_id, class_id, log_date, topic, notes, created_at')
+    .eq('user_id', userId)
+    .order('log_date', { ascending: false })
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    return { data: [], error: error.message };
+  }
+
+  return { data: (data ?? []) as ClassLogItem[], error: null };
+}
+
+export async function upsertClassLog(
+  userId: string,
+  input: UpsertClassLogInput
+): Promise<{ data: ClassLogItem | null; error: string | null; wasUpdate: boolean }> {
+  if (!supabase) {
+    return { data: null, error: 'Supabase is not configured.', wasUpdate: false };
+  }
+
+  const trimmedTopic = input.topic.trim();
+  if (!trimmedTopic) {
+    return {
+      data: null,
+      error: 'Please enter the topic covered.',
+      wasUpdate: false,
+    };
+  }
+
+  const trimmedDate = input.log_date.trim();
+  if (!trimmedDate) {
+    return {
+      data: null,
+      error: 'Please choose a log date.',
+      wasUpdate: false,
+    };
+  }
+
+  const trimmedNotes = input.notes?.trim() ? input.notes.trim() : null;
+
+  const existingForDate = await supabase
+    .from('class_logs')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('class_id', input.class_id)
+    .eq('log_date', trimmedDate)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (existingForDate.error) {
+    return {
+      data: null,
+      error: existingForDate.error.message,
+      wasUpdate: false,
+    };
+  }
+
+  const targetId = existingForDate.data?.id ?? input.existingLogId;
+
+  if (targetId) {
+    const { data, error } = await supabase
+      .from('class_logs')
+      .update({
+        log_date: trimmedDate,
+        topic: trimmedTopic,
+        notes: trimmedNotes,
+      })
+      .eq('id', targetId)
+      .eq('user_id', userId)
+      .select('id, user_id, class_id, log_date, topic, notes, created_at')
+      .single();
+
+    if (error) {
+      return { data: null, error: error.message, wasUpdate: true };
+    }
+
+    return { data: data as ClassLogItem, error: null, wasUpdate: true };
+  }
+
+  const { data, error } = await supabase
+    .from('class_logs')
+    .insert({
+      user_id: userId,
+      class_id: input.class_id,
+      log_date: trimmedDate,
+      topic: trimmedTopic,
+      notes: trimmedNotes,
+    })
+    .select('id, user_id, class_id, log_date, topic, notes, created_at')
+      .single();
+
+  if (error) {
+    return { data: null, error: error.message, wasUpdate: false };
+  }
+
+  return { data: data as ClassLogItem, error: null, wasUpdate: false };
+}
+
+export async function deleteClassLog(
+  userId: string,
+  logId: string
+): Promise<{ error: string | null }> {
+  if (!supabase) {
+    return { error: 'Supabase is not configured.' };
+  }
+
+  const { error } = await supabase
+    .from('class_logs')
+    .delete()
+    .eq('id', logId)
+    .eq('user_id', userId);
+
+  return { error: error ? error.message : null };
 }
 
 export async function createQuickDeadline(
