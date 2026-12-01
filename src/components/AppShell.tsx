@@ -69,7 +69,7 @@ export function AppShell({ user, onSignOut }: AppShellProps) {
       </header>
 
       <main className="flex-1 px-4 pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
-        {activeTab === 'triage' && <TriagePage />}
+        {activeTab === 'triage' && <TriagePage userId={user.id} />}
         {activeTab === 'calendar' && (
           <CalendarPage
             userId={user.id}
