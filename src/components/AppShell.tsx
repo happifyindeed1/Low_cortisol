@@ -48,9 +48,21 @@ export function AppShell({ user, onSignOut }: AppShellProps) {
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-slate-50 sm:border-x sm:border-slate-200/80 sm:shadow-sm">
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur-md">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-lg font-semibold tracking-tight text-slate-900">
-            {activeTitle}
-          </h1>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <img
+              src="/logo.png.jpeg"
+              alt="Low Cortisol"
+              className="h-8 w-8 shrink-0 rounded-lg object-cover shadow-xs"
+            />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold leading-tight tracking-tight text-slate-900">
+                Low Cortisol
+              </p>
+              <h1 className="truncate text-xs font-medium text-slate-500">
+                {activeTitle}
+              </h1>
+            </div>
+          </div>
           <button
             type="button"
             onClick={() => void handleSignOut()}

@@ -5,7 +5,6 @@ import {
   Eye,
   EyeOff,
   Loader2,
-  Sparkles,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
@@ -80,9 +79,11 @@ export function AuthScreen() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center bg-slate-50 px-5 py-8">
       <div className="mb-6 text-center">
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-700 text-white shadow-sm">
-          <Sparkles className="h-6 w-6" />
-        </div>
+        <img
+          src="/logo.png.jpeg"
+          alt="Low Cortisol"
+          className="mx-auto mb-3 h-16 w-16 rounded-2xl object-cover shadow-md"
+        />
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
           Low Cortisol
         </h1>
