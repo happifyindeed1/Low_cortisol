@@ -10,6 +10,7 @@ import {
   Settings,
 } from 'lucide-react';
 import { ClassDetailDrawer } from '../components/ClassDetailDrawer';
+import { GoogleCalendarView } from '../components/GoogleCalendarView';
 import {
   formatTimeRange,
   getDefaultDayOfWeek,
@@ -23,7 +24,10 @@ interface CalendarPageProps {
   onOpenSettings: () => void;
 }
 
+type CalendarViewMode = 'schedule' | 'google';
+
 export function CalendarPage({ userId, onOpenSettings }: CalendarPageProps) {
+  const [viewMode, setViewMode] = useState<CalendarViewMode>('schedule');
   const weekDays = useMemo(() => getWeekDaysWithDates(), []);
   const [selectedDay, setSelectedDay] = useState<DayOfWeek>(() =>
     getDefaultDayOfWeek()
@@ -127,7 +131,45 @@ export function CalendarPage({ userId, onOpenSettings }: CalendarPageProps) {
 
   return (
     <section aria-label="Calendar" className="space-y-4">
-      {/* Mon-Sat compact day selector */}
+      {/* Top dual-calendar segmented toggle */}
+      <div
+        className="grid grid-cols-2 rounded-2xl border border-slate-200/80 bg-white p-1 shadow-xs"
+        role="tablist"
+        aria-label="Calendar view mode"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={viewMode === 'schedule'}
+          onClick={() => setViewMode('schedule')}
+          className={`min-h-[42px] rounded-xl px-3 text-xs font-semibold transition-colors ${
+            viewMode === 'schedule'
+              ? 'bg-teal-700 text-white shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          Class Schedule
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={viewMode === 'google'}
+          onClick={() => setViewMode('google')}
+          className={`min-h-[42px] rounded-xl px-3 text-xs font-semibold transition-colors ${
+            viewMode === 'google'
+              ? 'bg-teal-700 text-white shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          Google Calendar
+        </button>
+      </div>
+
+      {viewMode === 'google' ? (
+        <GoogleCalendarView userId={userId} />
+      ) : (
+        <>
+          {/* Mon-Sat compact day selector */}
       <div
         className="grid grid-cols-6 gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-xs"
         role="tablist"
@@ -290,6 +332,8 @@ export function CalendarPage({ userId, onOpenSettings }: CalendarPageProps) {
           onClose={() => setActiveClass(null)}
           onLogSaved={handleLogSaved}
         />
+      )}
+        </>
       )}
     </section>
   );
